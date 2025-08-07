@@ -1,0 +1,4 @@
+.envrc
+griddata
+__pycache__/
+.cache/

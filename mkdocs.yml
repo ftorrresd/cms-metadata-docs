@@ -1,0 +1,122 @@
+site_name: CMS Analysis Metadata Documentation
+site_description: CMS Analysis Metadata Documentation
+site_author: CMS XPOG and Common Analysis Tools Groups
+site_url: https://cms-analysis-metadata.docs.cern.ch/
+copyright: Copyright &copy; The CMS Collaboration
+
+repo_name: cms-analysis-metadata/scripts
+repo_url: https://gitlab.cern.ch/cms-analysis-metadata/docs
+edit_uri: 'blob/master/docs'
+
+theme:
+  name: material
+  features:
+    - content.action.edit
+    - content.action.view
+    - content.code.copy
+    #- navigation.expand
+    - navigation.footer
+    - navigation.indexes
+    #- navigation.sections
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.top
+    - navigation.tracking
+    - search.highlight
+    - search.share
+    - search.suggest
+    - toc.follow
+    # - toc.integrate  # Integrate TOC on the left, on the right otherwise
+
+  palette:
+    - scheme: default
+      primary: pink
+      accent: pink
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - scheme: slate
+      primary: pink
+      accent: pink
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+
+# Customization
+extra:
+  generator: false
+  social:
+    - icon: fontawesome/brands/gitlab
+      link: https://gitlab.cern.ch/cms-analysis-metadata
+    - icon: fontawesome/solid/comment-dots
+      link: https://cms-talk.web.cern.ch/c/physics/xpog/137
+    - icon: fontawesome/solid/envelope
+      link: mailto:cmstalk+Cross-POG@dovecotmta.cern.ch
+
+extra_javascript:
+  - https://unpkg.com/tablefilter@0.7.3/dist/tablefilter/tablefilter.js
+  - javascripts/tablefilter.js
+
+markdown_extensions:
+  - attr_list
+  - abbr
+  - pymdownx.snippets
+  - admonition
+  - def_list
+  - footnotes
+  - tables
+  - meta
+  - toc:
+      permalink: true
+  # Python Markdown Extensions
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.betterem:
+      smart_enable: all
+  - pymdownx.caret
+  - pymdownx.details
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.keys
+  - pymdownx.mark
+  - pymdownx.smartsymbols
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.tilde
+  - pymdownx.blocks.admonition
+  - pymdownx.blocks.details
+  - pymdownx.blocks.tab
+  - pymdownx.snippets:
+      check_paths : true
+      restrict_base_path: false
+
+plugins:
+  - search
+  - git-revision-date-localized:
+      fallback_to_build_date: true
+  - mkdocs-video
+  - privacy
+  - termynal
+
+# Page tree
+nav:
+  - Home:
+    - index.md
+  - POG corrections:
+    - JME:
+      - JME/index.md
+      - Run2-2018-UL-NanoAODv9:
+        - met: JME/Run2-2018-UL-NanoAODv9/main/met.md
+  - Development:
+    - development/index.md
+    - Testing: development/testing.md

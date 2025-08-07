@@ -1,0 +1,7 @@
+stages:
+  - linting
+  - validation
+  - pages
+
+include:
+  - local: 'mkdocs-gitlab-pages.gitlab-ci.yml'

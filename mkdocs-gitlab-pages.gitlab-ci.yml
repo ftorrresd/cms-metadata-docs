@@ -1,0 +1,55 @@
+.job-image: &job-image registry.cern.ch/ghcr.io/cms-cat/mkdocs-material
+
+.job-script: &job-script
+  - mkdocs build -d public
+
+.pages_rules:
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: always
+      changes:
+        paths:
+          - mkdocs.yml
+          - requirements-docs.txt
+          - docs/*
+
+variables:
+  GIT_SUBMODULE_STRATEGY: recursive
+  GIT_DEPTH: 0
+
+linting:
+  image:
+    name: registry.cern.ch/docker.io/davidanson/markdownlint-cli2
+    entrypoint: [""]
+  stage: linting
+  rules:
+    - !reference [.pages_rules, rules]
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+  script:
+    - markdownlint-cli2
+
+validation:
+  image: *job-image
+  stage: validation
+  script: *job-script
+  interruptible: true
+  rules:
+    - !reference [.pages_rules, rules]
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+
+pages:
+  image: *job-image
+  stage: pages
+  script: [*job-script, "if [[ -f _redirects ]]; then cp _redirects public; fi;"]
+  artifacts:
+    paths:
+    - public
+    expire_in: 1 hour
+  rules:
+    - !reference [.pages_rules, rules]
