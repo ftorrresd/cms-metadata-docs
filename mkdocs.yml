@@ -4,7 +4,7 @@ site_author: CMS XPOG and Common Analysis Tools Groups
 site_url: https://cms-analysis-metadata.docs.cern.ch/
 copyright: Copyright &copy; The CMS Collaboration
 
-repo_name: cms-analysis-metadata/scripts
+repo_name: cms-analysis-metadata/docs
 repo_url: https://gitlab.cern.ch/cms-analysis-metadata/docs
 edit_uri: 'blob/master/docs'
 
@@ -102,9 +102,9 @@ markdown_extensions:
 
 plugins:
   - search
+  - awesome-nav
   - git-revision-date-localized:
       fallback_to_build_date: true
-  - mkdocs-video
   - privacy
   - termynal
 
@@ -113,10 +113,7 @@ nav:
   - Home:
     - index.md
   - POG corrections:
-    - JME:
-      - JME/index.md
-      - Run2-2018-UL-NanoAODv9:
-        - met: JME/Run2-2018-UL-NanoAODv9/main/met.md
+    - corrections
   - Development:
     - development/index.md
     - Testing: development/testing.md
