@@ -2,7 +2,7 @@
 
 - Version: latest
 - Repository: [cms-analysis-metadata/JME/Run2-2018-UL-NanoAODv9@main](https://gitlab.cern.ch/cms-analysis-metadata/JME/Run2-2018-UL-NanoAODv9/-/tree/main)
-- CVMFS path: `/cvmfs/cms-griddata.cern.ch/cat/cms-analysis-metadata/JME/Run2-2018-UL-NanoAODv9/latest`
+- CVMFS path: `/cvmfs/cms-griddata.cern.ch/cat/JME/Run2-2018-UL-NanoAODv9/latest`
 
 ## fatJet_jerc
 
