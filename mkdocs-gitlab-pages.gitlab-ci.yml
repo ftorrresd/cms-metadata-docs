@@ -7,11 +7,6 @@
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       when: always
-      changes:
-        paths:
-          - mkdocs.yml
-          - requirements-docs.txt
-          - docs/*
 
 variables:
   GIT_SUBMODULE_STRATEGY: recursive
