@@ -49,6 +49,7 @@ if [[ -n "$(git status --porcelain)" ]]; then
     fi
 else
     log "No local changes to commit"
+    git pull origin master
 fi
 
 log "Script completed successfully"
