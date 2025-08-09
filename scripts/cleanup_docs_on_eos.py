@@ -23,18 +23,31 @@ def get_branches_and_tags(project: Any) -> Tuple[Set[str], Set[str]]:
     tags = {tag.name for tag in project.tags.list(all=True)}
     return branches, tags
 
-def get_local_path(base_path: Path, repo_path: str) -> Path:
-    """Convert GitLab repo path to local directory path."""
+def get_local_paths(base_path: Path, repo_path: str) -> list[Path]:
+    """Convert GitLab repo path to local directory paths for both corrections and corrections_era."""
     # Remove cms-analysis-metadata from the path if present
-    local_path = Path(repo_path.replace('cms-analysis-metadata/', ''))
-    return base_path / 'docs/corrections' / local_path
+    path_parts = repo_path.replace('cms-analysis-metadata/', '').split('/')
+    if len(path_parts) < 2:
+        return []
+    
+    # For corrections: subgroup/repo format (e.g., TAU/Run2-2016preVFP-UL-NanoAODv9)
+    corrections_path = base_path / 'docs/corrections' / '/'.join(path_parts)
+    
+    # For corrections_era: repo/subgroup format (e.g., Run2-2016preVFP-UL-NanoAODv9/TAU)
+    # Reverse the order of the last two parts
+    era_parts = path_parts[:-2] + [path_parts[-1], path_parts[-2]] if len(path_parts) >= 2 else path_parts
+    corrections_era_path = base_path / 'docs/corrections_era' / '/'.join(era_parts)
+    
+    return [corrections_path, corrections_era_path]
 
-def get_local_directories(base_path: Path, repo_path: str) -> Set[str]:
-    """Get all directories in the local path."""
-    full_path = get_local_path(base_path, repo_path)
-    if not full_path.exists():
-        return set()
-    return {d.name for d in full_path.iterdir() if d.is_dir()}
+def get_local_directories(base_path: Path, repo_path: str) -> list[tuple[Path, Set[str]]]:
+    """Get all directories in both corrections and corrections_era paths."""
+    result = []
+    for path in get_local_paths(base_path, repo_path):
+        if path.exists():
+            dirs = {d.name for d in path.iterdir() if d.is_dir()}
+            result.append((path, dirs))
+    return result
 
 def is_git_repo(path: Path) -> bool:
     """Check if the given path is inside a git repository."""
@@ -45,27 +58,29 @@ def is_git_repo(path: Path) -> bool:
         return False
 
 def cleanup_directories(base_path: Path, repo_path: str, 
-                       valid_names: Set[str], local_dirs: Set[str], dry_run: bool = False) -> None:
-    """Remove directories that don't correspond to branches or tags."""
-    full_path = get_local_path(base_path, repo_path)
+                       valid_names: Set[str], local_dirs_list: list[tuple[Path, Set[str]]], 
+                       dry_run: bool = False) -> None:
+    """Remove directories that don't correspond to branches or tags in both corrections and corrections_era."""
     is_git = is_git_repo(base_path)
     
-    for dir_name in local_dirs - valid_names:
-        dir_to_remove = full_path / dir_name
-        if dry_run:
-            if is_git:
-                print(f"Would git remove directory: {dir_to_remove}")
-            else:
-                print(f"Would remove directory: {dir_to_remove}")
-        else:
-            print(f"Removing invalid directory: {dir_to_remove}")
-            try:
+    for full_path, local_dirs in local_dirs_list:
+        invalid_dirs = local_dirs - valid_names
+        for dir_name in invalid_dirs:
+            dir_to_remove = full_path / dir_name
+            if dry_run:
                 if is_git:
-                    os.system(f"git -C {base_path} rm -rf {dir_to_remove}")
+                    print(f"Would git remove directory: {dir_to_remove}")
                 else:
-                    os.system(f"rm -rf {dir_to_remove}")
-            except Exception as e:
-                print(f"Error removing directory {dir_to_remove}: {e}")
+                    print(f"Would remove directory: {dir_to_remove}")
+            else:
+                print(f"Removing invalid directory: {dir_to_remove}")
+                try:
+                    if is_git:
+                        os.system(f"git -C {base_path} rm -rf {dir_to_remove}")
+                    else:
+                        os.system(f"rm -rf {dir_to_remove}")
+                except Exception as e:
+                    print(f"Error removing directory {dir_to_remove}: {e}")
 
 def parse_repo_file(file_path: str) -> list[tuple[str, str]]:
     """Parse repository file and return list of (repo_path, target_dir) tuples."""
@@ -96,34 +111,37 @@ def process_single_repo(repo_path: str, base_path: Path, dry_run: bool) -> None:
     branches, tags = get_branches_and_tags(project)
     valid_names = branches | tags
     
-    # Check if directory exists
-    full_path = get_local_path(base_path, repo_path)
-    if not full_path.exists():
-        print(f"\nError: Directory not found: {full_path}")
+    # Get local directories from both paths
+    local_dirs_list = get_local_directories(base_path, repo_path)
+    
+    if not local_dirs_list:
+        print(f"\nError: No directories found for repository: {repo_path}")
         return
 
-    # Get local directories
-    local_dirs = get_local_directories(base_path, repo_path)
-    
-    # Print status for each branch and tag
+    # Print status for each location
     print(f"\nProcessing repository: {repo_path}")
-    print("\nBranches:")
-    for branch in sorted(branches):
-        status = "exists" if branch in local_dirs else "missing"
-        print(f"  {branch}: {status}")
+    for path, local_dirs in local_dirs_list:
+        print(f"\nLocation: {path.relative_to(base_path)}")
+        print("\nBranches:")
+        for branch in sorted(branches):
+            status = "exists" if branch in local_dirs else "missing"
+            print(f"  {branch}: {status}")
+        
+        print("\nTags:")
+        for tag in sorted(tags):
+            status = "exists" if tag in local_dirs else "missing"
+            print(f"  {tag}: {status}")
+        
+        # Check for invalid directories
+        invalid_dirs = local_dirs - valid_names
+        if invalid_dirs:
+            print("\nFound invalid directories:")
+            for dir_name in sorted(invalid_dirs):
+                print(f"  {dir_name}")
     
-    print("\nTags:")
-    for tag in sorted(tags):
-        status = "exists" if tag in local_dirs else "missing"
-        print(f"  {tag}: {status}")
-    
-    # Check for and remove invalid directories
-    invalid_dirs = local_dirs - valid_names
-    if invalid_dirs:
-        print("\nFound invalid directories:")
-        for dir_name in sorted(invalid_dirs):
-            print(f"  {dir_name}")
-        cleanup_directories(base_path, repo_path, valid_names, local_dirs, dry_run)
+    # Clean up invalid directories in all locations
+    if any(local_dirs - valid_names for _, local_dirs in local_dirs_list):
+        cleanup_directories(base_path, repo_path, valid_names, local_dirs_list, dry_run)
     else:
         print("\nNo invalid directories found")
 
