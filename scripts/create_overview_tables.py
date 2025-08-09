@@ -243,33 +243,69 @@ def create_era_main_index_file(corrections_era_dir: Path) -> None:
     
     print(f"Created/updated corrections_era main index file: {index_file}")
 
-def main() -> None:
-    """Main function to create/update all index.md files in both corrections and corrections_era directories."""
-    corrections_dir, corrections_era_dir = get_corrections_dirs()
+def create_nav_file(directory: Path) -> None:
+    """Create a .nav.yml file in the specified directory with descending sort direction."""
+    nav_file = directory / ".nav.yml"
+    content = "sort:\n  direction: desc\n"
     
-    # Process corrections directory
+    with open(nav_file, 'w') as f:
+        f.write(content)
+    
+    print(f"Created/updated .nav.yml file in: {directory}")
+
+
+def process_corrections_directory(corrections_dir: Path) -> None:
+    """Process the corrections directory structure and create all necessary files."""
     print(f"\nProcessing corrections directory: {corrections_dir}")
     
-    # First create the main index.md file for corrections
+    # Create main index.md file for corrections
     create_main_index_file(corrections_dir)
     
-    # Then process each POG directory in corrections
-    for item in corrections_dir.iterdir():
-        if item.is_dir():
-            print(f"Processing directory: {item}")
-            create_index_file(item)
-    
-    # Process corrections_era directory
+    # Process each POG directory in corrections
+    for pog_dir in corrections_dir.iterdir():
+        if pog_dir.is_dir():
+            print(f"Processing directory: {pog_dir}")
+            create_index_file(pog_dir)
+            
+            # Create .nav.yml in the POG directory
+            create_nav_file(pog_dir)
+            
+            # Create .nav.yml files in each era directory under the POG
+            for era_dir in pog_dir.iterdir():
+                if era_dir.is_dir():
+                    create_nav_file(era_dir)
+
+
+def process_corrections_era_directory(corrections_era_dir: Path) -> None:
+    """Process the corrections_era directory structure and create all necessary files."""
     print(f"\nProcessing corrections_era directory: {corrections_era_dir}")
     
-    # First create the main index.md file for corrections_era
+    # Create main index.md file for corrections_era
     create_era_main_index_file(corrections_era_dir)
     
-    # Then process each Era directory in corrections_era
-    for item in corrections_era_dir.iterdir():
-        if item.is_dir():
-            print(f"Processing directory: {item}")
-            create_era_index_file(item)
+    # Process each Era directory in corrections_era
+    for era_dir in corrections_era_dir.iterdir():
+        if era_dir.is_dir():
+            print(f"Processing directory: {era_dir}")
+            create_era_index_file(era_dir)
+            
+            # Create .nav.yml in the Era directory
+            create_nav_file(era_dir)
+            
+            # Create .nav.yml files in each POG directory under the Era
+            for pog_dir in era_dir.iterdir():
+                if pog_dir.is_dir():
+                    create_nav_file(pog_dir)
+
+
+def main() -> None:
+    """Main function to create/update all files in both corrections and corrections_era directories."""
+    corrections_dir, corrections_era_dir = get_corrections_dirs()
+    
+    # Process both directory structures
+    process_corrections_directory(corrections_dir)
+    process_corrections_era_directory(corrections_era_dir)
+
 
 if __name__ == "__main__":
     main()
