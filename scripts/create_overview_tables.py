@@ -1,0 +1,275 @@
+#!/usr/bin/env python3
+
+import re
+from pathlib import Path
+from typing import List, Union, Literal
+
+def get_corrections_dirs() -> tuple[Path, Path]:
+    """Return the paths to the corrections and corrections_era directories."""
+    # Find the docs directory from the script location
+    script_dir = Path(__file__).resolve().parent
+    docs_dir = script_dir.parent / "docs"
+    
+    corrections_dir = docs_dir / "corrections"
+    corrections_era_dir = docs_dir / "corrections_era"
+    
+    if not corrections_dir.exists():
+        raise FileNotFoundError(f"Corrections directory not found: {corrections_dir}")
+    
+    if not corrections_era_dir.exists():
+        raise FileNotFoundError(f"Corrections_era directory not found: {corrections_era_dir}")
+    
+    return corrections_dir, corrections_era_dir
+
+def get_last_update(path: Path) -> Union[str, Literal["N/A", "latest", "main"]]:
+    """Get the highest eight-digit numbered directory in the given path."""
+    date_dirs: List[str] = []
+    
+    # Check if path exists
+    if not path.exists():
+        return "N/A"
+    
+    # Find all eight-digit directories
+    for item in path.iterdir():
+        if item.is_dir() and re.match(r'^\d{8}$', item.name):
+            date_dirs.append(item.name)
+    
+    if not date_dirs:
+        # If no eight-digit directory found, look for "latest"
+        if (path / "latest").exists() and (path / "latest").is_dir():
+            return "latest"
+        # Look for "main" as fallback
+        elif (path / "main").exists() and (path / "main").is_dir():
+            return "main"
+        else:
+            return "N/A"
+    
+    # Return the highest (most recent) date directory
+    return max(date_dirs)
+
+def create_index_file(directory: Path) -> None:
+    """Create or update an index.md file with a table of subdirectories and their last updates."""
+    # Get the directory name for the heading
+    dir_name = directory.name
+    
+    # Path to the index.md file
+    index_file = directory / "index.md"
+    
+    # Find all subdirectories that represent eras/campaigns
+    era_dirs = [d for d in directory.iterdir() if d.is_dir() and d.name != "index.md"]
+    
+    if not era_dirs:
+        print(f"No subdirectories found in {directory}, skipping")
+        return
+    
+    # Prepare the content of the index.md file
+    content = f"# {dir_name}\n\n"
+    content += "| Era/campaign | Last update |\n"
+    content += "| :----------- | :---------- |\n"
+    
+    # Add a row for each era/campaign
+    for era_dir in sorted(era_dirs):
+        era_name = era_dir.name
+        last_update = get_last_update(era_dir)
+        
+        # For linking, check if there's a specific directory to link to
+        link_path = ""
+        if last_update != "N/A":
+            if last_update == "latest" or last_update == "main":
+                link_path = f"{era_name}/{last_update}/index.md"
+            else:
+                link_path = f"{era_name}/{last_update}/index.md"
+        
+        # Add the row to the table
+        if link_path:
+            content += f"| [{era_name}]({link_path}) | {last_update} |\n"
+        else:
+            content += f"| {era_name} | {last_update} |\n"
+    
+    # Write the content to the index.md file
+    with open(index_file, 'w') as f:
+        f.write(content)
+    
+    print(f"Created/updated index file: {index_file}")
+
+def create_main_index_file(corrections_dir: Path) -> None:
+    """Create the main index.md file in the corrections directory with a summary table of all POGs."""
+    # Path to the index.md file
+    index_file = corrections_dir / "index.md"
+    
+    # Prepare the content of the index.md file
+    content = "# Corrections by POG\n\n"
+    content += "| POG | Era/campaign | Last update |\n"
+    content += "| :-- | :----------- | :---------- |\n"
+    
+    # Find all POG directories
+    pog_dirs = [d for d in corrections_dir.iterdir() if d.is_dir()]
+    
+    # Sort POG directories
+    pog_dirs.sort()
+    
+    # For each POG directory, add its era/campaigns to the table
+    for pog_dir in pog_dirs:
+        pog_name = pog_dir.name
+        
+        # Find era directories
+        era_dirs = [d for d in pog_dir.iterdir() if d.is_dir()]
+        if not era_dirs:
+            continue
+            
+        # Sort era directories
+        era_dirs.sort()
+        
+        # Add each era to the table
+        for era_dir in era_dirs:
+            era_name = era_dir.name
+            last_update = get_last_update(era_dir)
+            
+            # For linking, check if there's a specific directory to link to
+            link_path = ""
+            if last_update != "N/A":
+                if last_update == "latest" or last_update == "main":
+                    link_path = f"{pog_name}/{era_name}/{last_update}/index.md"
+                else:
+                    link_path = f"{pog_name}/{era_name}/{last_update}/index.md"
+            
+            # Add the row to the table
+            if link_path:
+                content += f"| [{pog_name}]({pog_name}/index.md) | [{era_name}]({link_path}) | {last_update} |\n"
+            else:
+                content += f"| [{pog_name}]({pog_name}/index.md) | {era_name} | {last_update} |\n"
+    
+    # Write the content to the index.md file
+    with open(index_file, 'w') as f:
+        f.write(content)
+    
+    print(f"Created/updated main index file: {index_file}")
+
+def create_era_index_file(directory: Path) -> None:
+    """Create or update an index.md file for era directories with a table of POGs and their last updates."""
+    # Get the directory name for the heading
+    dir_name = directory.name
+    
+    # Path to the index.md file
+    index_file = directory / "index.md"
+    
+    # Find all subdirectories that represent POGs
+    pog_dirs = [d for d in directory.iterdir() if d.is_dir() and d.name != "index.md"]
+    
+    if not pog_dirs:
+        print(f"No subdirectories found in {directory}, skipping")
+        return
+    
+    # Prepare the content of the index.md file
+    content = f"# {dir_name}\n\n"
+    content += "| POG | Last update |\n"
+    content += "| :-- | :---------- |\n"
+    
+    # Add a row for each POG
+    for pog_dir in sorted(pog_dirs):
+        pog_name = pog_dir.name
+        last_update = get_last_update(pog_dir)
+        
+        # For linking, check if there's a specific directory to link to
+        link_path = ""
+        if last_update != "N/A":
+            if last_update == "latest" or last_update == "main":
+                link_path = f"{pog_name}/{last_update}/index.md"
+            else:
+                link_path = f"{pog_name}/{last_update}/index.md"
+        
+        # Add the row to the table
+        if link_path:
+            content += f"| [{pog_name}]({link_path}) | {last_update} |\n"
+        else:
+            content += f"| {pog_name} | {last_update} |\n"
+    
+    # Write the content to the index.md file
+    with open(index_file, 'w') as f:
+        f.write(content)
+    
+    print(f"Created/updated era index file: {index_file}")
+
+def create_era_main_index_file(corrections_era_dir: Path) -> None:
+    """Create the main index.md file in the corrections_era directory with a summary table of all eras."""
+    # Path to the index.md file
+    index_file = corrections_era_dir / "index.md"
+    
+    # Prepare the content of the index.md file
+    content = "# Corrections by Era\n\n"
+    content += "| Era/campaign | POG | Last update |\n"
+    content += "| :----------- | :-- | :---------- |\n"
+    
+    # Find all Era directories
+    era_dirs = [d for d in corrections_era_dir.iterdir() if d.is_dir()]
+    
+    # Sort Era directories
+    era_dirs.sort()
+    
+    # For each Era directory, add its POGs to the table
+    for era_dir in era_dirs:
+        era_name = era_dir.name
+        
+        # Find POG directories
+        pog_dirs = [d for d in era_dir.iterdir() if d.is_dir()]
+        if not pog_dirs:
+            continue
+            
+        # Sort POG directories
+        pog_dirs.sort()
+        
+        # Add each POG to the table
+        for pog_dir in pog_dirs:
+            pog_name = pog_dir.name
+            last_update = get_last_update(pog_dir)
+            
+            # For linking, check if there's a specific directory to link to
+            link_path = ""
+            if last_update != "N/A":
+                if last_update == "latest" or last_update == "main":
+                    link_path = f"{era_name}/{pog_name}/{last_update}/index.md"
+                else:
+                    link_path = f"{era_name}/{pog_name}/{last_update}/index.md"
+            
+            # Add the row to the table
+            if link_path:
+                content += f"| [{era_name}]({era_name}/index.md) | [{pog_name}]({link_path}) | {last_update} |\n"
+            else:
+                content += f"| [{era_name}]({era_name}/index.md) | {pog_name} | {last_update} |\n"
+    
+    # Write the content to the index.md file
+    with open(index_file, 'w') as f:
+        f.write(content)
+    
+    print(f"Created/updated corrections_era main index file: {index_file}")
+
+def main() -> None:
+    """Main function to create/update all index.md files in both corrections and corrections_era directories."""
+    corrections_dir, corrections_era_dir = get_corrections_dirs()
+    
+    # Process corrections directory
+    print(f"\nProcessing corrections directory: {corrections_dir}")
+    
+    # First create the main index.md file for corrections
+    create_main_index_file(corrections_dir)
+    
+    # Then process each POG directory in corrections
+    for item in corrections_dir.iterdir():
+        if item.is_dir():
+            print(f"Processing directory: {item}")
+            create_index_file(item)
+    
+    # Process corrections_era directory
+    print(f"\nProcessing corrections_era directory: {corrections_era_dir}")
+    
+    # First create the main index.md file for corrections_era
+    create_era_main_index_file(corrections_era_dir)
+    
+    # Then process each Era directory in corrections_era
+    for item in corrections_era_dir.iterdir():
+        if item.is_dir():
+            print(f"Processing directory: {item}")
+            create_era_index_file(item)
+
+if __name__ == "__main__":
+    main()
