@@ -23,6 +23,10 @@ log "Starting automatic git sync"
 log "Fetching changes from remote..."
 git fetch origin
 
+# Generate overview tables
+log "Generating overview tables..."
+python3 scripts/create_overview_tables.py
+
 # Check if there are local changes
 if [[ -n "$(git status --porcelain)" ]]; then
     # There are changes to commit
