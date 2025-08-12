@@ -2,4 +2,4 @@
 
 | POG | Last update |
 | :-- | :---------- |
-| [TAU](TAU/latest/index.md) | latest |
+| [TAU](TAU/20250505/index.md) | 20250505 |
