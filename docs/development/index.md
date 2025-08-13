@@ -1,4 +1,4 @@
-# Development
+# Development (for POGs)
 
 Overall development requirements for repositories:
 
